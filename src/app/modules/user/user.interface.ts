@@ -10,20 +10,19 @@ export enum USER_STATUS {
   INACTIVE = 'INACTIVE',
 }
 
-export interface IAuthProvider {
-  provider: 'credentials' | 'google';
-}
+export type AUTH_PROVIDER = 'credentials' | 'google';
 
 export interface IUser {
   id: string;
   name: string;
   email: string;
   password?: string;
+  phone: string;
   role: ROLE;
-  provider: IAuthProvider;
+  provider: AUTH_PROVIDER;
   address?: string;
   isVerified: boolean;
   isDeleted: boolean;
   status: USER_STATUS;
-  photo?: string;
+  picture?: string;
 }

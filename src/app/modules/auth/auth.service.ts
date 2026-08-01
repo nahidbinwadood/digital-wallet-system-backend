@@ -1,0 +1,80 @@
+import { AppError } from '../../errorHelpers/appError';
+import { IUser } from '../user/user.interface';
+import { User } from '../user/user.model';
+import httpStatus from 'http-status-codes';
+import { Wallet } from '../wallet/wallet.model';
+import { IWallet, WALLET_STATUS } from '../wallet/wallet.interface';
+import {
+  ITransaction,
+  TRANSACTION_INITIATOR,
+  TRANSACTION_TYPE,
+} from '../transaction/transaction.interface';
+import { Transaction } from '../transaction/transaction.model';
+import { generateTransactionId } from '../../utils/generate_transaction_id';
+
+// register==>
+const register = async (payload: Partial<IUser>) => {
+  const isUserExist = await User.findOne({
+    $or: [{ email: payload.email }, { phone: payload.phone }],
+  });
+
+  // throw error if the user already exist ==>
+  if (isUserExist) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      'User already exists with this email or phone number'
+    );
+  }
+
+  // create session==>
+  const session = await User.startSession();
+
+  session.startTransaction();
+  try {
+    // create user==>
+    const newUser = await User.create([payload], { session });
+
+    // create a wallet for the user==>
+    const walletPayload: IWallet = {
+      user: newUser?.[0]?._id,
+      currency: 'BDT',
+      balance: 50,
+      status: WALLET_STATUS.ACTIVE,
+      label: `৳ 50`,
+    };
+
+    const userWallet = await Wallet.create([walletPayload], { session });
+
+    // create a transaction for ৳50 initial payment==>
+    const txid = generateTransactionId(userWallet[0]?.id);
+    const transactionPayload: ITransaction = {
+      transactionId: txid,
+      type: TRANSACTION_TYPE.INITIAL_BALANCE,
+      receiver: newUser?.[0]?._id,
+      description: `Initial Balance added ৳50`,
+      initiatedBy: TRANSACTION_INITIATOR.SYSTEM,
+      destinationWallet: userWallet?.[0]?._id,
+    };
+
+    await Transaction.create([transactionPayload], { session });
+
+    // commit the session==>
+    await session.commitTransaction();
+    session.endSession();
+
+    const userObj = newUser?.[0]?.toObject();
+    delete userObj.password;
+
+    return {
+      ...userObj,
+    };
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};
+
+export const AuthServices = {
+  register,
+};
