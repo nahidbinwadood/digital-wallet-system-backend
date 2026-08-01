@@ -38,3 +38,18 @@ export const createUserSchema = z.object({
     `Role Must be ${Object.keys(ROLE).join(', ')} one of them`
   ),
 });
+
+export const loginSchema = z.object({
+  email: z
+    .email({ message: 'Email is required' })
+    .min(5, 'Email must be at least 5 characters long'),
+  password: z
+    .string('Password is required')
+    .min(8, 'Password must be 8 characters long')
+    .regex(/^(?=.*[A-Z])/, 'Password must contain at least 1 uppercase letter')
+    .regex(
+      /^(?=.*[!@#$%^&*])/,
+      'Password must contain at least 1 special character.'
+    )
+    .regex(/^(?=.*\d)/, 'Password must contain at least 1 number.'),
+});

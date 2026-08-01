@@ -11,6 +11,8 @@ import {
 } from '../transaction/transaction.interface';
 import { Transaction } from '../transaction/transaction.model';
 import { generateTransactionId } from '../../utils/generate_transaction_id';
+import bcrypt from 'bcryptjs';
+import { envVars } from '../../config/env.config';
 
 // register==>
 const register = async (payload: Partial<IUser>) => {
@@ -32,7 +34,14 @@ const register = async (payload: Partial<IUser>) => {
   session.startTransaction();
   try {
     // create user==>
-    const newUser = await User.create([payload], { session });
+    const hashedPassword = await bcrypt.hash(
+      payload.password,
+      Number(envVars.BCRYPT_SALT_ROUND)
+    );
+    const newUser = await User.create(
+      [{ ...payload, password: hashedPassword }],
+      { session }
+    );
 
     // create a wallet for the user==>
     const walletPayload: IWallet = {
@@ -75,6 +84,19 @@ const register = async (payload: Partial<IUser>) => {
   }
 };
 
+// register==>
+const login = async (payload: Partial<IUser>) => {
+  const isUserExist = await User.findOne({ email: payload.email });
+
+  // throw error if the user does not exist ==>
+  if (!isUserExist) {
+    throw new AppError(httpStatus.NOT_FOUND, 'User not exist with this email');
+  }
+
+  const isPasswordMatched = await bc;
+};
+
 export const AuthServices = {
   register,
+  login,
 };
