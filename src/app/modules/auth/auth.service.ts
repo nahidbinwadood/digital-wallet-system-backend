@@ -35,7 +35,7 @@ const register = async (payload: Partial<IUser>) => {
   try {
     // create user==>
     const hashedPassword = await bcrypt.hash(
-      payload.password,
+      payload.password as string,
       Number(envVars.BCRYPT_SALT_ROUND)
     );
     const newUser = await User.create(
@@ -93,7 +93,21 @@ const login = async (payload: Partial<IUser>) => {
     throw new AppError(httpStatus.NOT_FOUND, 'User not exist with this email');
   }
 
-  const isPasswordMatched = await bc;
+  const isPasswordMatched = await bcrypt.compare(
+    payload.password as string,
+    isUserExist.password as string
+  );
+
+  // throw error if the password not matched ==>
+  if (!isPasswordMatched) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'The email or password is not correct'
+    );
+  }
+
+  const userObject = isUserExist.toObject();
+  delete userObject.password;
 };
 
 export const AuthServices = {
