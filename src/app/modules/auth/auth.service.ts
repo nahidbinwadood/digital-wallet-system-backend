@@ -13,6 +13,8 @@ import { Transaction } from '../transaction/transaction.model';
 import { generateTransactionId } from '../../utils/generate_transaction_id';
 import bcrypt from 'bcryptjs';
 import { envVars } from '../../config/env.config';
+import { generateAuthTokens } from '../../utils/jwt';
+import { generateOtp } from '../../utils/generateOtp';
 
 // register==>
 const register = async (payload: Partial<IUser>) => {
@@ -67,6 +69,9 @@ const register = async (payload: Partial<IUser>) => {
 
     await Transaction.create([transactionPayload], { session });
 
+    // generate otp and send a temporary token==>
+    const otp = generateOtp(6);
+
     // commit the session==>
     await session.commitTransaction();
     session.endSession();
@@ -108,6 +113,12 @@ const login = async (payload: Partial<IUser>) => {
 
   const userObject = isUserExist.toObject();
   delete userObject.password;
+  const tokens = generateAuthTokens(userObject);
+
+  return {
+    ...userObject,
+    tokens,
+  };
 };
 
 export const AuthServices = {
