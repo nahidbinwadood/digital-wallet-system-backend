@@ -72,6 +72,8 @@ const register = async (payload: Partial<IUser>) => {
     // generate otp and send a temporary token==>
     const otp = generateOtp(6);
 
+    console.log({ otp });
+
     // commit the session==>
     await session.commitTransaction();
     session.endSession();
